@@ -1,13 +1,13 @@
 {
   "format": "rollo-release-1",
   "app": "com.xerorollover.rollo",
-  "version": "0.5.0",
-  "androidCode": 5,
+  "version": "0.5.1",
+  "androidCode": 6,
   "channel": "stable",
-  "notes": "Signed GitHub updates on launch and while Rollo is open. Windows activates the new build at next launch. Android uses the system package installer.",
+  "notes": "Rollo now checks public GitHub releases without a token. Signed updates remain verified before installation.",
   "sha256": {
-    "Rollo-Windows-x64.exe": "114f252c5d3eb4a6de9e295401a8a4d0e7fcc603b13ca5bfb65c985b51f8df5b",
-    "Rollo-Android.apk": "9b885ce9fbb2f4e7a0b44b833064db914bbfd1f3488b9ab9167d2f00c4b18019",
-    "Rollo.html": "c940f7c00884f78ef9f5b0473b726850b59fe8dc41b6b452907bea93e8617e17"
+    "Rollo-Windows-x64.exe": "95a5852ac0296fdd6f23a806e86d84f1434748b4d3903f6ee90f0e5b77175670",
+    "Rollo-Android.apk": "1f452f8bfab3c17f0159387d52784dcc9faa2de6557f405d3deccdf1c1a50f9d",
+    "Rollo.html": "a7b7b10005e96124546b5212cb6f555ca11168e29fc219e85a3f1faf7bef9060"
   }
 }
