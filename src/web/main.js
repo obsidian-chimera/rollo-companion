@@ -108,11 +108,12 @@ function download(type){
  }
 }
 function action(k,id){
+ if(k==='agenda'||k==='deadlines'||k.startsWith('g-'))return agenda.action(k,id);
  const old=items.find(x=>x.id===id);
  switch(k){
  case 'close':modal.close();break;
  case 'updates':updatePanel();break;
- case 'help':show('Help & privacy','<p>Rollo stores deadlines in this app or browser profile. Clearing its data or uninstalling can remove them. Export a backup first.</p><p>Dates use London time. Items with no time stay open until the day ends. Always check your actual submission page for time changes and extensions.</p><p>Imports are snapshots. No background sync, alarms, AI calls or university sign-in. Use Transfer to move records between devices or add dates to a calendar.</p><p>Rollo never submits work. Marking an item complete only updates this list.</p>');break;
+ case 'help':show('Help & privacy','<p>Rollo stores deadlines in this app or browser profile. Clearing its data or uninstalling can remove them. Export a backup first.</p><p>Dates use London time. Items with no time stay open until the day ends. Always check your actual submission page for time changes and extensions.</p><p>Imports are snapshots. Google Agenda refreshes on connection or request. Account links stay on your device and Google results stay in memory. No background sync, AI calls or university sign-in. Use Transfer to move records between devices or add dates to a calendar.</p><p>Rollo never submits work. Marking an item complete only updates this list.</p>');break;
  case 'import':openImport();break;
  case 'moodle':if(native)native.openMoodle();else window.open('https://moodle.ucl.ac.uk/my/','_blank','noopener,noreferrer');break;
  case 'review':raw=$('#paste').value;preview(parseText(raw));break;
@@ -133,7 +134,7 @@ function action(k,id){
    count++;
   });
   if(!count)throw Error('Select at least one entry. Matching items are unticked by default.');
-  resetView();save(next);modal.close();notify('Saved '+count+(count===1?' item':' items'));break;
+  resetView();save(next);agenda.action('deadlines');modal.close();notify('Saved '+count+(count===1?' item':' items'));break;
  }
  case 'active':case 'done':tab=k;filter='';render();break;
  case 'search':$('#query').hidden=!$('#query').hidden;$('#query').value='';if(!$('#query').hidden)$('#query').focus();render();break;

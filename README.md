@@ -1,12 +1,22 @@
-# Rollo Companion 0.2.0
+# Rollo Companion 0.3.0
 
-A personal offline deadline tracker for Windows and Android. This first version covers manual entry, reviewed text and calendar import, an interactive monthly calendar, search, completion and private file transfer. No AI key, Moodle credentials or cloud service are needed.
+A local deadline tracker with optional read-only Google Calendar and Google Tasks integration for Windows and Android. No AI key or Moodle credentials are needed. Export your deadlines before installing an update.
 
 ## Start
 
 * Windows 10 or 11 x64 — run Rollo-Windows-x64.exe. The unsigned launcher writes its embedded document to %LOCALAPPDATA%\XeroRollover\Rollo\Rollo.html. It opens Edge in an app window when available or uses your default HTML handler. Keep the same browser profile. If your device blocks the unsigned launcher, open the standalone Rollo.html in Edge or Chrome instead. Keep the HTML file at the same path. Browser profiles and different file paths can have separate data stores.
-* Android 10 or later — Rollo-Android.apk is a test-signed build for your own device. Open the APK in the Android package installer if your device policy permits. It uses the system WebView. It has no Internet permission. Opening UCL Moodle hands the address to your regular browser. Export a backup before uninstalling, resetting app data or replacing this test build. A build signed with a different key cannot update it in place.
+* Android 10 or later — Rollo-Android.apk is a test-signed build for your own device. Open the APK in the Android package installer if your device policy permits. It uses the system WebView. The Internet permission supports native Google requests. The WebView itself blocks network loads. Opening UCL Moodle hands the address to your regular browser. Export a backup before uninstalling, resetting app data or replacing this test build. A build signed with a different key cannot update it in place.
 * The standalone HTML is available in the release. Building the source generates src/windows/Rollo.html. Try it without running an executable. Files in a browser preview that blocks storage or scripts may not work. Open a saved local copy.
+
+## Connect Google on each device
+
+1. In Google Cloud project `com-xerorollover-rollo`, enable [Calendar](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=com-xerorollover-rollo) and [Tasks](https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=com-xerorollover-rollo). While the project is in external Testing, add each intended account in [Audience](https://console.cloud.google.com/auth/audience?project=com-xerorollover-rollo). Managed accounts may need administrator approval.
+2. Check [Clients](https://console.cloud.google.com/auth/clients?project=com-xerorollover-rollo). For Android, Google Play services identifies the app through package `com.xerorollover.rollo` and the SHA-1 of the signing certificate. The supplied APK uses `49:AA:B4:EE:5A:AC:99:9F:D4:C8:F3:9C:C6:E8:C6:04:EE:02:6D:43`. A local build using a new key needs its own registration. The Android and Web IDs in src/google-clients.json are for reference. This build uses no Web secret or Web redirect URI.
+3. Windows uses the Desktop client, a browser and an OAuth loopback redirect with PKCE. If Google requires a client secret, keep the downloaded **Rollo Windows** Desktop JSON in a private folder beside the EXE or in `%LOCALAPPDATA%\XeroRollover\Rollo` as `rollo-desktop.json`. Retry sign-in. Never upload that file, paste it into chat or use a Web client file. The native connector uses a local port, a random session key and Windows user encryption (DPAPI) for saved refresh tokens. It exits after about five minutes without dashboard calls.
+4. Choose **Agenda → Add Google account**. Sign in directly with Google, allow read access, and repeat for each account. On Android, select a Google account available through Play services. The standalone HTML supports local deadlines only.
+5. Use **Refresh all** when reopening Rollo or **Refresh** for one account. The initial connection also refreshes that account. Rollo requests identity and email plus calendar.readonly and tasks.readonly. It shows the next 30 days for primary and selected calendars, open tasks including assigned tasks, and unfinished local deadlines. Times use London time. A Google task shows its deadline date when available, otherwise its scheduled date. Undated tasks appear at the bottom. A shared calendar selected in two accounts may show twice.
+6. Rollo keeps Google results in memory. The account list stays on this device. Android stores account labels in app-private storage and uses Play services to obtain access. Google items never enter the Moodle list or transfer backups. Refresh warnings indicate missing or previously cached results. Lists are capped at 40 pages per query. Testing permissions can expire after seven days. Add the account again to renew access.
+7. **Remove** forgets the account in this installation. Close any other open windows to clear their results. To revoke the grant, visit [Google connections](https://myaccount.google.com/connections). Rollo makes no edits to Google services. It has no background sync, Gmail or Drive integration.
 
 ## Capture a deadline
 
@@ -36,11 +46,10 @@ The .ics export is for adding open dates to a calendar. Set any alerts there. Us
 
 ## Source and checks
 
-The UI and date handling live in src/web. src/android contains the Java wrapper, share target, system file picker and manifest. src/windows/main.go is the Windows launcher. No credentials or signing keys are included.
+The UI and date handling live in src/web. The Java wrapper, Google Play services authorisation, share target and file picker live in src/android. The Go launcher and loopback connector live in src/windows. Only public OAuth client IDs are included.
 
-Build from the extracted root in a Linux shell with Python 3, Java 21 and keytool, openssl, zip, node and a Go toolchain. Place Go at tools/go, Android SDK Build Tools 36.0.0 at tools/android-16, platform 36 at tools/android-36, and Eclipse ECJ 3.39.0 at tools/ecj.jar. Run the following commands.
+From the source root use Linux with Python 3, Node, Go 1.23 or later on PATH or at tools/go, JDK 21, OpenSSL and Gradle 8.11.1. Set ANDROID_HOME to an Android SDK with platform 36 and Build Tools 35.0.0. The first Android build fetches dependencies from Google and Maven Central. The project uses Android Gradle Plugin 8.10.1.
 
-    mkdir -p release
     python3 src/assemble.py
     node src/tests/parser.js
     node src/tests/timeline.js
@@ -48,10 +57,12 @@ Build from the extracted root in a Linux shell with Python 3, Java 21 and keytoo
     bash build/android.sh
     python3 build/manifest.py
 
-The Android build generates a new local test signing key under build/ if absent. Keep the signing key and password private and backed up for future updates. Never distribute that directory. The Windows build is unsigned.
+The Android build generates a local test signing key under build/ if absent. Keep the signing key and password private and backed up for future updates. Never distribute that directory. The Windows build is unsigned. Outside the build tree the release downloads may include a version prefix in their filenames. The manifest uses the original build names.
 
-For the optional UI tests install Python Playwright and supply a Chromium binary.
+For the offline UI tests install Python Playwright and supply a Chromium binary. Use Go on PATH.
 
+    (cd src/windows && go test ./... && go test -c -o ../../build/test-ui)
     CHROMIUM=/path/to/chromium python3 src/tests/test_ui.py
+    CHROMIUM=/path/to/chromium python3 src/tests/test_accounts.py
 
-Tested the shared UI in headless Chromium at 1280, 384 and 320 pixels wide. Tested import, edit, completion, restore, search, duplicates, UK time handling, Timeline duplicates, date changes, release manifest checks and invalid dates. Verified the APK signature, manifest and Windows executable format. No real Moodle account, Android hardware or Windows desktop was used in testing.
+The tests cover Moodle imports, duplicate detection, changes, transfers, time handling, manual update checks, simulated authorisation, token refresh, two accounts, pagination, cancellation, failed reads, removal and the desktop loopback connection. The tests use simulated Google responses. They do not establish that your live Cloud project configuration works. Test on Windows and Android with a test user before relying on this build.

@@ -1,3 +1,7 @@
-set -e
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 tools/go/bin/go build -trimpath -ldflags="-H windowsgui -s -w" -o release/Rollo-Windows-x64.exe src/windows/main.go
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$PWD/tools/go/bin:$PATH"
+mkdir -p release
+cp src/google-clients.json src/windows/clients.json
+(cd src/windows && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-H windowsgui -s -w" -o ../../release/Rollo-Windows-x64.exe .)
 file release/*.exe

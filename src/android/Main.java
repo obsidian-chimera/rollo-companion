@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 public final class Main extends Activity {
     private static final String URL="https://appassets.androidplatform.net/rollo";
     private WebView web;
+    private GoogleBridge google;
     private boolean ready;
     private String shared, outgoing;
 
@@ -37,6 +38,7 @@ public final class Main extends Activity {
             @Override public void onPageFinished(WebView v,String url){ready=true;deliver();}
         });
         web.addJavascriptInterface(new Bridge(),"RolloAndroid");
+        google = new GoogleBridge(this,web);
         try(InputStream stream=getAssets().open("Rollo.html")){
             BufferedReader r=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8));
             StringBuilder sb=new StringBuilder();String line;
@@ -46,6 +48,7 @@ public final class Main extends Activity {
         if(state==null)capture(getIntent());
     }
     public final class Bridge{
+        @JavascriptInterface public void google(int seq,String message){runOnUiThread(()->google.call(seq,message));}
         @JavascriptInterface public void openMoodle(){
             runOnUiThread(()->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://moodle.ucl.ac.uk/my/")).addCategory(Intent.CATEGORY_BROWSABLE));}
@@ -81,6 +84,7 @@ public final class Main extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         super.onActivityResult(req,res,data);
+        if(google.result(req,res,data))return;
         Uri uri=(res==RESULT_OK&&data!=null)?data.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
         if(req==10&&uri!=null){

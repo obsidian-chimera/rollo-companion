@@ -2,15 +2,15 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; connect-src http://127.0.0.1:*; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#121214">
 <title>Rollo · Deadlines</title>
 <style>/*STYLES*/</style></head>
 <body>
 <div class="container">
 <header><div class="brand"><svg width="29" height="29" viewBox="0 0 32 32" fill="#ff7934"><path d="M16 0C18 11 21 14 32 16C21 18 18 21 16 32C14 21 11 18 0 16C11 14 14 11 16 0Z"/></svg>Rollo</div>
-<div class="right"><span class="local" id="local">On this device</span><button data-do="transfer" id="sync" class="dark">Transfer</button></div></header>
-<section class="hero">
+<nav><button data-do="deadlines" aria-pressed="true">Deadlines</button><button data-do="agenda" aria-pressed="false">Agenda</button></nav><div class="right"><button class="dark" data-do="agenda" id="accountLabel">Google</button><span class="local" id="local">On this device</span><button data-do="transfer" id="sync" class="dark">Transfer</button></div></header>
+<section class="hero" id="localHero">
 <div class="today" id="today"></div>
 <h1>Deadlines</h1><p id="summary"></p>
 <div class="row"><button class="orange" data-do="import" id="import">Import from Moodle</button><button data-do="add" id="add" class="dark">Add deadline</button></div>
@@ -24,11 +24,15 @@
 <aside><section class="panel" id="month"></section>
 <section class="panel note"><h3>Missing a deadline?</h3><p>Check your Moodle Timeline and the submission page. Your UCL timetable can leave out coursework.</p><button data-do="moodle" class="link">Open UCL Moodle</button></section></aside>
 </main>
+<section id="agenda" hidden>
+<div class="hero"><div class="today">GOOGLE &nbsp; / &nbsp; LOCAL</div><h1>Agenda</h1><p>Calendar, tasks and coursework · London time</p></div>
+<div class="agendaLayout"><section id="agendaList"></section><aside class="panel" id="accountPanel"></aside></div>
+</section>
 <footer><button data-do="updates">Updates · v{{VERSION}}</button><span>London time</span> <button data-do="help">Help &amp; privacy</button></footer>
 </div>
 <dialog id="dialog" aria-labelledby="heading"></dialog>
 <div id="toast" role="status"></div>
 <input id="file" type="file" accept=".ics,.json,text/calendar,application/json" hidden>
 <script>/*DATA*/</script>
-<script>/*APP*/</script>
+<script>/*APP*/</script><script>/*GOOGLE*/</script>
 </body></html>

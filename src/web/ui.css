@@ -121,3 +121,40 @@ input[type=checkbox]{width:19px;min-height:19px;accent-color:var(--o);margin:0 7
 .duplicates{color:#91e8c1}
 details code{font-size:13px;overflow-wrap:anywhere}
 footer{flex-wrap:wrap}
+nav,.filters{display:flex;gap:4px;border-radius:16px;padding:4px;background:#1e1e21}
+nav button,.filters button{color:#c8c8cf;font-weight:500}
+nav [aria-pressed=true],.filters .picked{background:#38383d;color:white}
+#accountLabel{color:#ffc4a4}
+#local{display:none}
+.agendaLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,32%);gap:30px;margin-top:24px}
+#accountPanel{align-self:start;overflow-wrap:anywhere}
+#accountPanel h2,#agendaList h2{font-size:21px;letter-spacing:-.5px}
+#accountPanel p,.invite p{margin:12px 0}
+#accountPanel details{font-size:14px;color:var(--muted);margin-top:18px}
+#accountPanel summary{cursor:pointer}
+.gaccount{margin:16px 0;padding-top:15px;border-top:1px solid var(--line)}
+.gaccount small{display:block;margin-top:5px}
+.gaccount .warn{padding:0;color:#ffafa2}
+.gaccount .between{justify-content:flex-start;gap:22px}
+.filters{width:fit-content;margin:15px 0}
+.filterLabel{display:flex;align-items:center;gap:10px;color:var(--muted)}
+select{min-width:0;max-width:80%;background:#222226;color:white;border:1px solid var(--line);font:inherit;padding:10px;border-radius:10px}
+.syncstatus{padding:12px 14px;border:1px solid var(--line);background:#242424;border-radius:12px;overflow-wrap:anywhere;margin:12px 0}
+.grow{padding:16px;gap:15px;min-height:78px}
+.gcopy{min-width:0;flex:1}
+.badge{background:#452f23;color:#ffab76;width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;border-radius:13px}
+.events{background:#1f3650;color:#9fceff}
+.tasks{background:#233e35;color:#95e8bf}
+@media(max-width:760px){
+ header{flex-wrap:wrap;gap:10px}
+ nav{order:3;width:100%}nav button{flex:1;min-height:35px}
+ .right button{font-size:13px;padding:0 10px}
+ .agendaLayout{grid-template-columns:100%;gap:17px;margin-top:16px}
+ #agendaList{min-width:0}
+ #accountPanel{grid-row:1}
+ .filters{width:100%}.filters button{padding:0 5px;flex:1;font-size:14px}
+ .grow{gap:9px;padding:13px 12px}
+ .invite{display:none}
+ #agenda .hero{padding:18px}
+ #agenda .hero p{min-height:0}
+}

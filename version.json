@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "androidCode": 2,
+  "version": "0.3.0",
+  "androidCode": 3,
   "channel": "stable",
-  "notes": "Moodle Timeline import, duplicate skipping, date change review and a manual update checker."
+  "notes": "Connect Google accounts on Windows and Android. Read upcoming Calendar events and open Google Tasks alongside your local deadlines."
 }

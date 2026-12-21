@@ -1,0 +1,29 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.10.1' }
+}
+apply plugin: 'com.android.application'
+layout.buildDirectory.set(file('build/gradle'))
+def info = new groovy.json.JsonSlurper().parse(file('version.json'))
+android {
+    namespace 'com.xerorollover.rollo'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.xerorollover.rollo'
+        minSdk 29
+        targetSdk 36
+        versionCode info.androidCode as int
+        versionName info.version
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'src/android/AndroidManifest.xml'
+            java.srcDirs=['src/android']
+            res.srcDirs=['src/android/res']
+            assets.srcDirs=['build/assets']
+        }
+    }
+    buildTypes { release { minifyEnabled false } }
+    lint { checkReleaseBuilds false }
+}
+dependencies { implementation 'com.google.android.gms:play-services-auth:21.3.0' }

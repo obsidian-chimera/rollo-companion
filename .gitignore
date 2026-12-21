@@ -19,3 +19,9 @@ src/windows/Rollo.html
 __pycache__/
 *.pyc
 .DS_Store
+/.gradle/
+/local.properties
+*client_secret*.json
+rollo-desktop.json
+*.tokens
+src/windows/clients.json
