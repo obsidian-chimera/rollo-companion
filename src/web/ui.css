@@ -172,3 +172,10 @@ select{min-width:0;max-width:80%;background:#222226;color:white;border:1px solid
 #cloudDialog .warn{color:#ffafa2}
 #cloudDialog .duplicates{color:#91e8c1}
 @media(max-width:760px){.cloudStrip{margin:-5px 2px 9px}.cloudLink{width:100%;padding:0}.cloudLink span{margin-left:auto}}
+#releaseStatus{overflow-wrap:anywhere;padding:16px;margin:12px 0}
+#releaseStatus small{display:block}
+#releaseStatus .warn{color:#ffb697}
+#releaseStatus details,.manualRelease{margin:15px 0}
+#releaseStatus summary,.manualRelease summary{cursor:pointer;color:var(--muted)}
+#releaseStatus .link{padding-left:0}
+#releaseStatus .wide{margin:12px 0}

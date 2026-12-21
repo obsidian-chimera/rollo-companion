@@ -108,6 +108,7 @@ function download(type){
  }
 }
 function action(k,id){
+ if(k.startsWith('update-'))return updater.action(k);
  if(k.startsWith('cloud-'))return cloud.action(k);
  if(k==='agenda'||k==='deadlines'||k.startsWith('g-'))return agenda.action(k,id);
  const old=items.find(x=>x.id===id);

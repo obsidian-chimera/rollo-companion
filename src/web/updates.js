@@ -21,15 +21,14 @@ function parseRelease(text){
  return {state,version:v.version,notes:v.notes,sha256:v.sha256};
 }
 function updatePanel(release){
- let html='<p>Installed · '+BUILD.version+' · Stable</p>';
+ let html='<p>Installed · '+BUILD.version+' · Stable</p>'+updater.panel();
  if(release){
   const msg=release.state>0?'Newer version listed':release.state===0?'Same version as installed':'Older version listed';
   html+='<section class="panel"><h3>'+msg+' · '+esc(release.version)+'</h3><p>'+esc(release.notes)+'</p><details><summary>Expected SHA-256</summary>';
   for(const asset of ['Rollo-Android.apk','Rollo-Windows-x64.exe','Rollo.html'])html+='<p>'+asset+'<br><code>'+esc(release.sha256[asset])+'</code></p>';
   html+='</details></section>';
  }
- html+='<p>Open an update.json file from a trusted Rollo release to compare versions offline. This checks the version only. It cannot authenticate a file or install an update.</p>';
- html+=btn('choose',icon('folder')+'Check release file','wide dark');
- html+='<p>Back up your deadlines before manually installing a newer build.</p>'+btn('transfer','Transfer & backup','link');
+ html+='<details class="manualRelease"><summary>Offline version comparison</summary><p>Open an update.json file to compare versions. Local files cannot trigger an installation.</p>'+btn('choose',icon('folder')+'Check release file','wide dark')+'</details>';
+ html+=btn('transfer','Transfer & backup','link');
  show('Updates',html);
 }

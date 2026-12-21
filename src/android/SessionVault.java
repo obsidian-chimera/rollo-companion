@@ -11,11 +11,13 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-// Only the rotating Supabase refresh token belongs here. Never persist a password.
+// Separate Keystore aliases and files for GitHub and Supabase.
 final class SessionVault {
     private final SharedPreferences prefs;
-    private static final String KEY = "rollo.cloud.session.v1";
-    SessionVault(Context context) {
+    private final String KEY;
+    SessionVault(Context context) {this(context,"rollo.cloud.session.v1");}
+    SessionVault(Context context,String alias) {
+        KEY=alias;
         prefs = context.getSharedPreferences(KEY, Context.MODE_PRIVATE);
     }
     private SecretKey key() throws Exception {

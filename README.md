@@ -1,4 +1,4 @@
-# Rollo Companion 0.4.0
+# Rollo Companion 0.5.0
 
 A local deadline tracker with optional Rollo Cloud sync and read-only Google Calendar and Google Tasks integration for Windows and Android. No AI key or Moodle credentials are needed. Export your deadlines before installing an update.
 
@@ -18,7 +18,7 @@ The supplied builds already connect to the [Rollo project](https://supabase.com/
 4. Select **Merge and enable sync** to link your current local profile. Sign in to that same Rollo account on the second device and enable sync there. One Rollo identity can be used alongside multiple Google accounts. Use a separate profile for a different Rollo identity.
 5. To check the connection, add a temporary deadline on one device, choose **Sync now** on the second and verify that it appears. Remove it once verified. Avoid editing in multiple windows on the same device.
 
-The app synchronises after changes and checks for updates around once a minute while open and visible. An open editor can defer a refresh. Sign-out stops syncing and retains local items and the last merged list for comparison. Reconnecting the same account merges offline changes. The browser version requires sign-in after reload. Windows uses DPAPI and Android uses Keystore-backed encryption for stored cloud refresh credentials. Local deadlines, cached merge history and exports are unencrypted. Use a private device profile.
+The app synchronises after changes and checks for deadline changes around once a minute while open and visible. An open editor can defer a refresh. Sign-out stops syncing and retains local items and the last merged list for comparison. Reconnecting the same account merges offline changes. The browser version requires sign-in after reload. Windows uses DPAPI and Android uses Keystore-backed encryption for stored cloud refresh credentials. Local deadlines, cached merge history and exports are unencrypted. Use a private device profile.
 
 Cloud sync covers manual deadlines, saved Moodle and calendar imports, their IDs, titles, source details, dates, completion and deletions. Google account tokens, live Google Calendar entries, Google Tasks and raw pasted content stay out of the cloud list. If you save sensitive information in a deadline field, that field will sync. Review concurrent edits in **Rollo Cloud**. Each account has a single current version, with a maximum of 2,000 deadlines. Sync is not a backup service. Keep independent exports.
 
@@ -50,11 +50,21 @@ Rollo checks Moodle activity IDs when available. It also compares normalised tit
 
 Conditional deadlines, mismatches between a year in the title and the heading, and other flagged entries start unchecked. Always check exceptions on the original page. Partial or translated Timeline formats may need manual entry. Records from version 0.1 that contain only heading characters or damaged text without an activity ID may need manual cleanup. Existing records are never bulk deleted.
 
-## Updates
+## Automatic updates
 
-Open **Updates** in the footer and select **Check release file**. Choose update.json from a trusted release. Rollo compares the three-part stable version, Android version code, app ID and release channel. It displays the expected SHA-256 values for the release files. The manifest is informational and unsigned. This skeleton has no automatic network access, updater service or installer. Verify the origin independently. Back up your deadlines before installing a release manually.
+Install v0.5.0 once on each device. Earlier versions can only read offline metadata. Back up local items before upgrading. With the previous Windows version, close the old window and allow its background connector to exit. Keep the existing Edge profile. On Android, install over the existing app without uninstalling.
 
-To publish a new version, increment both version and androidCode in version.json, update notes, run all build commands and publish the three files plus update.json together. Use the same private Android signing key for every update. Do not commit keys, deadline data, credentials or personal test samples.
+1. Select **Set up updates** or **Updates** in the footer. The private repository needs its own GitHub authorisation, independent of Rollo Cloud and Google. The standalone HTML does offline comparisons only.
+2. Select **Create token on GitHub**. Choose the owner **obsidian-chimera**, **Only select repositories**, **rollo-companion**, then **Contents → Read-only**. Keep all other optional permissions off. Use a separate, expiring fine-grained token on each device. The app cannot verify the permissions of an overprivileged token.
+3. Enter the token in the installed app, choose **Connect and check**, then clear your clipboard. Never share the token, put it in source control or paste it into chat. Successful validation saves it with DPAPI on Windows or an Android Keystore key in a separate vault. To replace or forget it use **Updates → GitHub access**. Revoke lost tokens in GitHub.
+4. Rollo checks the newest published stable GitHub Release and the signed **updates** branch at launch. It checks again every six hours while visible, retries failed checks after 15 minutes or when connectivity returns, and offers **Check now**. Checks can wait for an open dialog. A stopped app does not poll. First setup and expired or revoked access require user action.
+5. Both sources use stable.json, a signed envelope containing the exact update.json bytes. The native app verifies the RSA signature against its embedded release identity, app ID, channel, increasing semantic version and Android build number, then checks SHA-256 before activation. A release must include the appropriate binary. There is no installation path from a user-selected file. A source commit alone is not a distributable app update.
+6. Windows keeps the portable launcher, installs the verified executable in `%LOCALAPPDATA%\XeroRollover\Rollo\updates` and verifies it again on the next launch. Keep using the same shortcut. If the cache is damaged the portable launcher still works. The EXE does not have a Windows Authenticode signature.
+7. Android checks the package name, version and APK signer. When an update is ready, use **Open install settings** to allow Rollo as a source if desired. Android 12+ can allow automatic self-updates. The system may still require confirmation or block installation under device policy. Reopen **Updates** to retry. Keep a backup and finish any active imports before installing.
+
+### Publish the next build
+
+Use the same private Android keystore and password. Do not commit either one. Increment both version fields and update notes in version.json. Build and verify as below. The existing private **updates** branch holds the initial v0.5.0 feed. For a subsequent build publish a complete signed GitHub Release using **bash scripts/publish.sh** from a clean checkout of the pushed main commit with a maintainer's authenticated GitHub CLI. It checks repository privacy, the pinned certificate and package digests. Alternatively commit stable.json, update.json, Rollo-Android.apk and Rollo-Windows-x64.exe together at the root of the **updates** branch. Publish the same version only once. Do not use a release signing key in the client or in a public workflow. The new build needs the same signing key as the previous one.
 
 ## Move between devices
 
@@ -75,8 +85,9 @@ From the source root use Linux with Python 3, Node, Go 1.23 or later on PATH or 
     bash build/win.sh
     bash build/android.sh
     python3 build/manifest.py
+    python3 scripts/verify_release.py
 
-The Android build generates a local test signing key under build/ if absent. Keep the signing key and password private and backed up for future updates. Never distribute that directory. The Windows build is unsigned. Outside the build tree the release downloads may include a version prefix in their filenames. The manifest uses the original build names.
+The first native build generates a local test signing key under build/ if absent. Keep the signing key and password private and backed up for future updates. Never distribute that directory. The Windows build uses the public certificate exported from the same keystore. Fresh keys only support a separate test channel and will fail the original publication pin. Outside the build tree the release downloads may include a version prefix in their filenames. The manifest uses the original build names.
 
 For the offline UI tests install Python Playwright and supply a Chromium binary. Use Go on PATH.
 
@@ -84,5 +95,8 @@ For the offline UI tests install Python Playwright and supply a Chromium binary.
     CHROMIUM=/path/to/chromium python3 src/tests/test_ui.py
     CHROMIUM=/path/to/chromium python3 src/tests/test_accounts.py
     CHROMIUM=/path/to/chromium python3 src/tests/test_cloud.py
+    CHROMIUM=/path/to/chromium python3 src/tests/test_updates.py
 
 The tests cover Moodle imports, duplicate detection, changes, transfers, time handling, manual update checks, simulated authorisation, token refresh, two accounts, pagination, cancellation, failed reads, removal and the desktop loopback connection. The browser tests simulate Supabase HTTP responses and Google responses. Cloud tests exercise offline retries, sign-out, session restore, conflicts, deletion and two independent clients. The live database permission tests run separately. They do not establish that your live Cloud project configuration works. Test on Windows and Android with a test user before relying on this build.
+
+The offline updater tests cover both GitHub sources, stale and tampered updates, redirect credential stripping, protected download staging, connectivity retries, install permission states and credential removal. Physical Windows execution and Android package installation require device testing.

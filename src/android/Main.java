@@ -14,6 +14,7 @@ public final class Main extends Activity {
     private WebView web;
     private GoogleBridge google;
     private SessionVault vault;
+    private UpdateManager updates;
     private boolean ready;
     private String shared, outgoing;
 
@@ -35,6 +36,7 @@ public final class Main extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setBlockNetworkLoads(false);
         vault=new SessionVault(this);
+        updates=new UpdateManager(this,web);
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 Uri u=req.getUrl();
@@ -57,9 +59,16 @@ public final class Main extends Activity {
         if(state==null)capture(getIntent());
     }
     public final class Bridge{
+        @JavascriptInterface public void update(int seq,String request){updates.request(seq,request);}
         @JavascriptInterface public String readSession(){return vault.read();}
         @JavascriptInterface public boolean storeSession(String value){return vault.write(value);}
         @JavascriptInterface public void google(int seq,String message){runOnUiThread(()->google.call(seq,message));}
+        @JavascriptInterface public void openTokenSettings(){
+            runOnUiThread(()->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/settings/personal-access-tokens/new?name=Rollo%20updates&target_name=obsidian-chimera&contents=read")));}
+                catch(ActivityNotFoundException e){Toast.makeText(Main.this,"Open GitHub token settings in your browser",Toast.LENGTH_LONG).show();}
+            });
+        }
         @JavascriptInterface public void openMoodle(){
             runOnUiThread(()->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://moodle.ucl.ac.uk/my/")).addCategory(Intent.CATEGORY_BROWSABLE));}

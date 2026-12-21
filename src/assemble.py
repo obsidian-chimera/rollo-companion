@@ -23,4 +23,4 @@ scripts = 'const CLOUD='+json.dumps(cloud)+';\n'
 scripts += 'const BUILD='+json.dumps(info).replace('<',r'\u003c')+';\n'
 scripts += '\n'.join(read(name+'.js') for name in ['data','timeline','updates','merge'])
 page = read('page.html').replace('{{CLOUD}}',cloud['url']).replace('{{VERSION}}',version).replace('/*STYLES*/',read('ui.css').replace('DUSK',image))
-out.write_text(page.replace('/*DATA*/',scripts).replace('/*APP*/',read('main.js')).replace('/*GOOGLE*/',read('google.js')).replace('/*SYNC*/',read('cloud.js')),encoding='utf-8')
+out.write_text(page.replace('/*DATA*/',scripts).replace('/*APP*/',read('main.js')).replace('/*GOOGLE*/',read('google.js')).replace('/*SYNC*/',read('cloud.js')).replace('/*UPDATER*/',read('updater.js')),encoding='utf-8')

@@ -1,6 +1,6 @@
 """Bundle release metadata only after both platform builds complete."""
 from pathlib import Path
-import json, hashlib, zipfile
+import json, hashlib, zipfile, subprocess
 root = Path(__file__).resolve().parent.parent
 out = root/'release'
 info = json.loads((root/'version.json').read_text(encoding='utf-8'))
@@ -17,3 +17,5 @@ assets=['Rollo-Windows-x64.exe','Rollo-Android.apk','Rollo.html']
 checks={name:hashlib.sha256((out/name).read_bytes()).hexdigest() for name in assets}
 meta=dict(format='rollo-release-1',app='com.xerorollover.rollo',**info,sha256=checks)
 (out/'update.json').write_text(json.dumps(meta,indent=2)+'\n',encoding='utf-8')
+
+subprocess.run(['java','scripts/SignRelease.java'],cwd=root,check=True)

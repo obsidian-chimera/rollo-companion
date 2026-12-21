@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0",
-  "androidCode": 4,
+  "version": "0.5.0",
+  "androidCode": 5,
   "channel": "stable",
-  "notes": "Rollo Cloud brings optional private deadline sync to Windows and Android. Review conflicting changes and keep Google connections on each device."
+  "notes": "Signed GitHub updates on launch and while Rollo is open. Windows activates the new build at next launch. Android uses the system package installer."
 }

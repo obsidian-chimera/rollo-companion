@@ -25,3 +25,5 @@ __pycache__/
 rollo-desktop.json
 *.tokens
 src/windows/clients.json
+src/windows/release.der
+src/windows/version.json

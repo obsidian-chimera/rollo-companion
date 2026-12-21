@@ -30,9 +30,9 @@ const agenda=(()=>{
   if(native?.google){
    const n=++counter;
    const encoded=await new Promise((resolve,reject)=>{
-    const tm=setTimeout(()=>{replies.delete(n);reject(Error('Google timed out. Reopen Rollo to retry.'))},240000);
+    const tm=setTimeout(()=>{replies.delete(n);reject(Error('Request timed out. Reopen Rollo to retry.'))},240000);
     replies.set(n,txt=>{clearTimeout(tm);resolve(txt)});
-    native.google(n,body);
+    if(op.startsWith('update-'))native.update(n,body);else native.google(n,body);
    });
    data=JSON.parse(encoded);
   }else if(endpoint){
@@ -186,5 +186,5 @@ const agenda=(()=>{
  }
  $('#agendaList').addEventListener('change',e=>{if(e.target.id==='accountChoice'){focus=e.target.value;kind='all';draw()}});
  if(supported)perform(async()=>{accounts=await call('list')});
- return {action,draw,active,desktopVault:endpoint ? (value)=>call(value===undefined?'vault-read':'vault-write','',value||'') : null};
+ return {action,draw,active,checkBuild:(endpoint||native?.update)?((op,value)=>call(op,'',value)):null,desktopVault:endpoint ? (value)=>call(value===undefined?'vault-read':'vault-write','',value||'') : null};
 })();

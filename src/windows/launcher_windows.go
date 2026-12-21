@@ -52,8 +52,18 @@ func main() {
 	if os.MkdirAll(dir, 0700) != nil {
 		fatal("Cannot create local storage.")
 	}
+	updates := newUpdater(dir)
+	// The portable launcher activates only a signed, newer, hash-matching build.
+	if _, path := staged(updates.dir, releaseCert); path != "" {
+		exe, _ := os.Executable()
+		child := exec.Command(path)
+		child.Env = append(os.Environ(), "ROLLO_LAUNCH_DIR="+filepath.Dir(exe))
+		if child.Start() == nil {
+			return
+		}
+	}
 	// A second launch must not overwrite a newer refresh token with an old copy.
-	name, _ := syscall.UTF16PtrFromString("Local\\XeroRollover.Rollo.Google")
+	name, _ := syscall.UTF16PtrFromString("Local\\XeroRollover.Rollo.Google." + installedVersion().Version)
 	m, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(name)))
 	if m == 0 {
 		fatal("Cannot initialise the app.")
@@ -101,7 +111,7 @@ func main() {
 	if err != nil {
 		fatal("The Rollo local connector could not start.")
 	}
-	b := &bridge{vault: sessionVault(filepath.Join(dir, "cloud.tokens")), host: listener.Addr().String(), key: random(), client: config.Desktop, readSecret: func() (string, error) { return desktopSecret(dir, config.Desktop) }, open: openURL, accounts: acc, last: time.Now(), save: func(a map[string]account) error { return saveAccounts(store, a) }}
+	b := &bridge{updates: updates, vault: sessionVault(filepath.Join(dir, "cloud.tokens")), host: listener.Addr().String(), key: random(), client: config.Desktop, readSecret: func() (string, error) { return desktopSecret(dir, config.Desktop) }, open: openURL, accounts: acc, last: time.Now(), save: func(a map[string]account) error { return saveAccounts(store, a) }}
 	server := &http.Server{Handler: b, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 250 * time.Second, IdleTimeout: 45 * time.Second}
 	go server.Serve(listener)
 	fragment := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port) + "." + b.key
@@ -143,7 +153,11 @@ func launch(path, fragment string) {
 func desktopSecret(dir, client string) (string, error) {
 	exe, _ := os.Executable()
 	var secret string
-	for _, base := range []string{dir, filepath.Dir(exe)} {
+	bases := []string{dir, filepath.Dir(exe)}
+	if origin := os.Getenv("ROLLO_LAUNCH_DIR"); filepath.IsAbs(origin) {
+		bases = append(bases, origin)
+	}
+	for _, base := range bases {
 		if raw, err := os.ReadFile(filepath.Join(base, "rollo-desktop.json")); err == nil {
 			var creds struct {
 				Installed struct {
@@ -159,4 +173,7 @@ func desktopSecret(dir, client string) (string, error) {
 		}
 	}
 	return secret, nil
+}
+func newUpdater(dir string) *updater {
+	return &updater{dir: filepath.Join(dir, "updates"), vault: sessionVault(filepath.Join(dir, "github.tokens")), der: releaseCert, client: &http.Client{Timeout: 75 * time.Second, CheckRedirect: releaseRedirect}}
 }
