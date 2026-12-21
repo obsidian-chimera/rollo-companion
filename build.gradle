@@ -8,8 +8,11 @@ def info = new groovy.json.JsonSlurper().parse(file('version.json'))
 android {
     namespace 'com.xerorollover.rollo'
     compileSdk 36
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.xerorollover.rollo'
+        def cloud = new groovy.json.JsonSlurper().parse(file('src/supabase.json'))
+        buildConfigField 'String', 'CLOUD_HOST', groovy.json.JsonOutput.toJson(new URI(cloud.url).host)
         minSdk 29
         targetSdk 36
         versionCode info.androidCode as int

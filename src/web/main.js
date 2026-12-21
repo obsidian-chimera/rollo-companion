@@ -20,7 +20,7 @@ function notify(s){clearTimeout(timer);$('#toast').textContent=s;timer=setTimeou
 function save(next){
  if(loadError)throw Error('Storage unavailable. Reopen in a regular browser profile.');
  if(next.length>2000)throw Error('This version supports up to 2,000 deadlines.');
- localStorage.setItem(storageKey,JSON.stringify(next));items=next;render();
+ localStorage.setItem(storageKey,JSON.stringify(next));items=next;render();cloud.changed();
 }
 function uuid(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')}
 function label(d,opt={day:'numeric',month:'short'}){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{...opt,timeZone:'UTC'})}
@@ -108,12 +108,13 @@ function download(type){
  }
 }
 function action(k,id){
+ if(k.startsWith('cloud-'))return cloud.action(k);
  if(k==='agenda'||k==='deadlines'||k.startsWith('g-'))return agenda.action(k,id);
  const old=items.find(x=>x.id===id);
  switch(k){
  case 'close':modal.close();break;
  case 'updates':updatePanel();break;
- case 'help':show('Help & privacy','<p>Rollo stores deadlines in this app or browser profile. Clearing its data or uninstalling can remove them. Export a backup first.</p><p>Dates use London time. Items with no time stay open until the day ends. Always check your actual submission page for time changes and extensions.</p><p>Imports are snapshots. Google Agenda refreshes on connection or request. Account links stay on your device and Google results stay in memory. No background sync, AI calls or university sign-in. Use Transfer to move records between devices or add dates to a calendar.</p><p>Rollo never submits work. Marking an item complete only updates this list.</p>');break;
+ case 'help':show('Help & privacy','<p>Rollo stores deadlines in this app or browser profile. Clearing its data or uninstalling can remove them. Export a backup first.</p><p>Dates use London time. Items with no time stay open until the day ends. Always check your actual submission page for time changes and extensions.</p><p>Imports are snapshots. Google Agenda refreshes on connection or request. Account links stay on your device and Google results stay in memory. Rollo Cloud optionally syncs saved deadlines, including Moodle details and completion status, via Supabase while Rollo is open. Google results stay separate. No AI calls or university sign-in. Use Transfer to move records between devices or add dates to a calendar.</p><p>Rollo never submits work. Marking an item complete updates your deadline list across linked devices.</p>');break;
  case 'import':openImport();break;
  case 'moodle':if(native)native.openMoodle();else window.open('https://moodle.ucl.ac.uk/my/','_blank','noopener,noreferrer');break;
  case 'review':raw=$('#paste').value;preview(parseText(raw));break;
@@ -144,7 +145,7 @@ function action(k,id){
   let m=day(month+'-01',k==='prev'?-1:31).slice(0,7);if(valid(m+'-01'))month=m;filter='';render();break;
  }
  case 'today':month=uk().date.slice(0,7);filter=uk().date;render();if(innerWidth<=760)$('#list').scrollIntoView();break;
- case 'toggle':if(old){save(items.map(x=>x===old?{...x,done:!x.done}:x));notify(old.done?'Reopened':'Marked complete on this device')}break;
+ case 'toggle':if(old){save(items.map(x=>x===old?{...x,done:!x.done}:x));notify(old.done?'Reopened':'Marked complete')}break;
  case 'edit':case 'add':
   editing=old||{date:filter||uk().date,time:'',course:'',title:'',done:false,source:'Manual'};
   show(old?'Edit deadline':'Add deadline',(old?.kind?'<p>'+esc([old.kind,old.courseName].filter(Boolean).join(' · '))+'</p>':'')+editor(editing)+'<small>Use London time. Leave time blank if unknown.</small><div class="row">'+btn('save','Save deadline','orange')+(old?btn('delete','Delete','warn'):'')+'</div>');break;
@@ -154,9 +155,9 @@ function action(k,id){
   x.id=x.id||uuid();if(!editing.id)resetView();
   save(items.filter(y=>y.id!==x.id).concat(x));modal.close();notify('Deadline saved');break;
  }
- case 'delete':show('Delete deadline?','<p>'+esc(editing.title)+' will be removed from this device.</p><div class="row">'+btn('remove','Delete','orange')+btn('close','Cancel','dark')+'</div>');break;
+ case 'delete':show('Delete deadline?','<p>'+esc(editing.title)+' will be removed from this device and from your other devices when synced.</p><div class="row">'+btn('remove','Delete','orange')+btn('close','Cancel','dark')+'</div>');break;
  case 'remove':save(items.filter(x=>x.id!==editing.id));modal.close();notify('Deadline deleted');break;
- case 'transfer':show('Transfer deadlines','<p>Export a private JSON file and move it to your other device. Open it there to review and merge changes. Files are unencrypted, so keep them private.</p>'+btn('backup',icon('file')+'Export Rollo backup','wide dark')+btn('choose',icon('folder')+'Import backup or .ics','wide dark')+'<p>Calendar files include open deadlines only. Import them into your calendar and set alerts there. Future changes require a new export.</p>'+btn('ics',icon('calendar')+'Export calendar (.ics)','wide dark'));break;
+ case 'transfer':show('Transfer deadlines',btn('cloud-open','Rollo Cloud · Sync devices','wide dark')+'<p>Export a private JSON file and move it to your other device. Open it there to review and merge changes. Files are unencrypted, so keep them private.</p>'+btn('backup',icon('file')+'Export Rollo backup','wide dark')+btn('choose',icon('folder')+'Import backup or .ics','wide dark')+'<p>Calendar files include open deadlines only. Import them into your calendar and set alerts there. Future changes require a new export.</p>'+btn('ics',icon('calendar')+'Export calendar (.ics)','wide dark'));break;
  case 'choose':if(native)native.chooseFile();else $('#file').click();break;
  case 'ics':case 'backup':download(k);break;
  }

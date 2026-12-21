@@ -186,5 +186,5 @@ const agenda=(()=>{
  }
  $('#agendaList').addEventListener('change',e=>{if(e.target.id==='accountChoice'){focus=e.target.value;kind='all';draw()}});
  if(supported)perform(async()=>{accounts=await call('list')});
- return {action,draw,active};
+ return {action,draw,active,desktopVault:endpoint ? (value)=>call(value===undefined?'vault-read':'vault-write','',value||'') : null};
 })();

@@ -101,7 +101,7 @@ func main() {
 	if err != nil {
 		fatal("The Rollo local connector could not start.")
 	}
-	b := &bridge{host: listener.Addr().String(), key: random(), client: config.Desktop, readSecret: func() (string, error) { return desktopSecret(dir, config.Desktop) }, open: openURL, accounts: acc, last: time.Now(), save: func(a map[string]account) error { return saveAccounts(store, a) }}
+	b := &bridge{vault: sessionVault(filepath.Join(dir, "cloud.tokens")), host: listener.Addr().String(), key: random(), client: config.Desktop, readSecret: func() (string, error) { return desktopSecret(dir, config.Desktop) }, open: openURL, accounts: acc, last: time.Now(), save: func(a map[string]account) error { return saveAccounts(store, a) }}
 	server := &http.Server{Handler: b, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 250 * time.Second, IdleTimeout: 45 * time.Second}
 	go server.Serve(listener)
 	fragment := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port) + "." + b.key

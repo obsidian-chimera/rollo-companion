@@ -38,6 +38,7 @@ type token struct {
 }
 type request struct{ Op, ID, URL string }
 type bridge struct {
+	vault             func(bool, string) (string, error)
 	host, key, client string
 	readSecret        func() (string, error)
 	open              func(string) error
@@ -109,6 +110,11 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 func (b *bridge) call(ctx context.Context, c request) (any, error) {
 	switch c.Op {
+	case "vault-read", "vault-write":
+		if b.vault == nil || len(c.URL) > 4096 {
+			return nil, errors.New("Native session store unavailable.")
+		}
+		return b.vault(c.Op == "vault-write", c.URL)
 	case "ping":
 		return true, nil
 	case "add":

@@ -1,0 +1,16 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+for(const name of ['data','merge'])vm.runInThisContext(fs.readFileSync(__dirname+'/../web/'+name+'.js','utf8'));
+const x=record({title:'Report',date:'2027-04-12',time:'12:00',id:'abc',uid:'ucl-cm:123',source:'Moodle'});
+const y={...x,done:true}, z={...x,time:'15:00'}, t={...x,id:'def',title:'Meeting',uid:''};
+assert.deepEqual(reconcile([],[],[x]).merged,[x]);
+assert.deepEqual(reconcile([], [{...x,id:'def'}],[x]).merged,[x]);
+assert.deepEqual(reconcile([x],[x,t],[y]).merged,[y,t]);
+assert.deepEqual(reconcile([x],[x],[]).merged,[]);
+assert.deepEqual(reconcile([x],[],[x]).merged,[]);
+assert.equal(reconcile([x],[z],[y]).conflicts.length,1);
+assert.equal(reconcile([x],[],[y]).conflicts.length,1);
+assert.deepEqual(reconcile([x],[],[y],{abc:'device'}).merged,[]);
+assert.deepEqual(reconcile([x],[z],[y],{abc:'cloud'}).merged,[y]);
+assert.throws(()=>collection([{...x,id:'<bad>'}]));
+assert.throws(()=>collection([x,x]));
+console.log('Three-way sync, duplicate, deletion, conflict and ID checks passed.');

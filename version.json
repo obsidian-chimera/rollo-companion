@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "androidCode": 3,
+  "version": "0.4.0",
+  "androidCode": 4,
   "channel": "stable",
-  "notes": "Connect Google accounts on Windows and Android. Read upcoming Calendar events and open Google Tasks alongside your local deadlines."
+  "notes": "Rollo Cloud brings optional private deadline sync to Windows and Android. Review conflicting changes and keep Google connections on each device."
 }

@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; connect-src http://127.0.0.1:*; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; connect-src http://127.0.0.1:* {{CLOUD}}; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#121214">
 <title>Rollo · Deadlines</title>
 <style>/*STYLES*/</style></head>
@@ -10,6 +10,7 @@
 <div class="container">
 <header><div class="brand"><svg width="29" height="29" viewBox="0 0 32 32" fill="#ff7934"><path d="M16 0C18 11 21 14 32 16C21 18 18 21 16 32C14 21 11 18 0 16C11 14 14 11 16 0Z"/></svg>Rollo</div>
 <nav><button data-do="deadlines" aria-pressed="true">Deadlines</button><button data-do="agenda" aria-pressed="false">Agenda</button></nav><div class="right"><button class="dark" data-do="agenda" id="accountLabel">Google</button><span class="local" id="local">On this device</span><button data-do="transfer" id="sync" class="dark">Transfer</button></div></header>
+<div class="cloudStrip"><button class="cloudLink" data-do="cloud-open"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 18a5 5 0 1 1 1-10 6 6 0 0 1 11.6 2A4 4 0 0 1 18 18H6Z"/></svg>Rollo Cloud<span id="cloudBadge">Cloud sync</span></button></div>
 <section class="hero" id="localHero">
 <div class="today" id="today"></div>
 <h1>Deadlines</h1><p id="summary"></p>
@@ -34,5 +35,5 @@
 <div id="toast" role="status"></div>
 <input id="file" type="file" accept=".ics,.json,text/calendar,application/json" hidden>
 <script>/*DATA*/</script>
-<script>/*APP*/</script><script>/*GOOGLE*/</script>
+<script>/*APP*/</script><script>/*GOOGLE*/</script><script>/*SYNC*/</script>
 </body></html>

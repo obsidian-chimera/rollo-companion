@@ -13,6 +13,7 @@ public final class Main extends Activity {
     private static final String URL="https://appassets.androidplatform.net/rollo";
     private WebView web;
     private GoogleBridge google;
+    private SessionVault vault;
     private boolean ready;
     private String shared, outgoing;
 
@@ -32,8 +33,16 @@ public final class Main extends Activity {
         s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setBlockNetworkLoads(true);
+        s.setBlockNetworkLoads(false);
+        vault=new SessionVault(this);
         web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
+                Uri u=req.getUrl();
+                if(URL.equals(u.toString()))return null;
+                if("https".equals(u.getScheme()) && BuildConfig.CLOUD_HOST.equals(u.getAuthority()) &&
+                    (u.getPath().startsWith("/auth/v1/") || u.getPath().equals("/rest/v1/rollo_deadlines"))) return null;
+                return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             @Override public void onPageFinished(WebView v,String url){ready=true;deliver();}
         });
@@ -48,6 +57,8 @@ public final class Main extends Activity {
         if(state==null)capture(getIntent());
     }
     public final class Bridge{
+        @JavascriptInterface public String readSession(){return vault.read();}
+        @JavascriptInterface public boolean storeSession(String value){return vault.write(value);}
         @JavascriptInterface public void google(int seq,String message){runOnUiThread(()->google.call(seq,message));}
         @JavascriptInterface public void openMoodle(){
             runOnUiThread(()->{

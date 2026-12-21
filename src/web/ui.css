@@ -158,3 +158,17 @@ select{min-width:0;max-width:80%;background:#222226;color:white;border:1px solid
  #agenda .hero{padding:18px}
  #agenda .hero p{min-height:0}
 }
+.cloudStrip{display:flex;justify-content:flex-end;margin:-9px 0 12px}
+.cloudLink{background:transparent;min-height:32px;padding:1px 0 1px 9px;color:#cecdd1;font-size:13px;gap:8px}
+.cloudLink:hover{color:white}
+#cloudBadge{border:1px solid #ffffff18;padding:5px 10px;border-radius:20px;background:#232326;color:#ffc4a4}
+#cloudBadge.connected{color:#98e8bc;background:#163428}
+#cloudBadge.attention{color:#ffb5aa;background:#452622}
+#cloudDialog fieldset{border:1px solid var(--line);padding:12px;border-radius:15px;margin:14px 0;min-width:0}
+#cloudDialog .cloudChoice{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:10px;background:#242426;border-radius:12px;line-height:1.45}
+.cloudChoice input{width:18px;height:18px;margin:1px 0;flex-shrink:0;accent-color:var(--o)}
+#cloudDialog{overflow-wrap:anywhere}
+#cloudDialog .row{flex-wrap:wrap}
+#cloudDialog .warn{color:#ffafa2}
+#cloudDialog .duplicates{color:#91e8c1}
+@media(max-width:760px){.cloudStrip{margin:-5px 2px 9px}.cloudLink{width:100%;padding:0}.cloudLink span{margin-left:auto}}
