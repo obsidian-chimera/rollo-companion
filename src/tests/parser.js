@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict');
+const fs=require('fs');
+eval(fs.readFileSync(__dirname+'/../web/data.js','utf8')+String.raw`
+const text=parseText("ELEC0009 Lab report – 19 January 2027, 16:00\nProject review – 22/01/2027 12:30");
+assert.equal(text.rows.length,2);
+assert.deepEqual(parseText("First\nDue 1 January 2027, 14:00\nSecond\nDue 2 January 2027, 16:00").rows.map(x=>x.date),["2027-01-01","2027-01-02"]);
+assert.equal(text.rows[0].date,'2027-01-19');assert.equal(text.rows[0].time,'16:00');
+assert.equal(text.rows[1].time,'12:30');
+assert.equal(parseText("Tuesday, 19 January 2027\n15:00\nLab A\n19:00\nLab B").rows.length,2);
+assert.equal(parseText("Report 14/01/2027 1:00 pm").rows[0].time,'13:00');
+assert.equal(parseText("Report 14 May 2027").rows[0].time,'');
+assert.equal(parseText("Report 31/02/2027 1:00 pm").rows.length,0);
+assert.equal(parseText("No year 3 March").rows.length,0);
+assert.throws(()=>parseText("password: test"));
+assert.equal(instants('2027-03-28','01:30').length,0);
+assert.equal(instants('2027-10-31','01:30').length,2);
+assert.equal(uk(new Date("2027-08-12T23:00:00Z")).date,'2027-08-13');
+const ics="BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:xyz\r\nDTSTART:20270603T150000Z\r\nSUMMARY:Lab\r\n  report\r\nEND:VEVENT\r\nEND:VCALENDAR";
+assert.deepEqual(parseICS(ics).rows[0],{title:'Lab report',date:'2027-06-03',time:'16:00',done:false,uid:'xyz',course:'',source:'Calendar'});
+assert.equal(parseICS(ics.replace("UID:xyz","RRULE:FREQ=DAILY")).skipped,1);
+assert.equal(parseICS(ics.replace("UID:xyz","STATUS:CANCELLED")).rows.length,0);
+const x=record({id:'abcd',title:'Tests, signals & \u03b2',date:'2027-07-01',time:'09:30'});
+assert.equal(key(parseICS(calendar([x])).rows[0]),key(x));
+assert.equal(transfer(JSON.stringify({format:'rollo-1',items:[x]})).rows[0].id,'abcd');
+console.log('Passed import, timezone, file round-trip and validation checks.');
+`);
