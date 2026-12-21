@@ -5,17 +5,17 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[2]
 uri=(root/'release/Rollo.html').as_uri()
 mock=r"""
-window.checks=0;window.installs=0;window.mode='setup';
+window.checks=0;window.installs=0;window.mode='current';window.sentValue=false;
 window.RolloAndroid={google(n){setTimeout(()=>rolloGoogleReply(n,"[]"),5)},update(n,body){
  const {op,url}=JSON.parse(body);
  let state=window.mode;
  if(op==='update-check'){
    checks++;
-   if(url)state=window.mode='current';
+   if(url)window.sentValue=true;
  }
- if(op==='update-clear')state=window.mode='setup';
+ if(op==='update-clear')state=window.mode='current';window.sentValue=false;
  if(op==='update-install'){installs++;state='installing'}
- const reply=state==='error'?{error:'No network'}:{state,version:state==='current'?'0.5.0':'0.6.0'};
+ const reply=state==='error'?{error:'No network'}:{state,version:state==='current'?'0.5.1':'0.6.0'};
  setTimeout(()=>rolloGoogleReply(n,JSON.stringify(reply)),15)
 }};
 """
@@ -29,14 +29,17 @@ with sync_playwright() as s:
   p.add_init_script(mock)
   p.goto(uri)
   def click(op): p.locator('[data-do="'+op+'"]:visible').first.click()
-  p.get_by_text('Set up updates').wait_for()
-  assert p.evaluate('checks')==1
   click('updates')
+  p.get_by_text('Up to date · v0.5.1').wait_for()
+  assert p.evaluate('checks')==1
+  assert not p.evaluate('sentValue')
   p.screenshot(path='/tmp/update-'+str(width)+'.png')
   assert p.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth')
-  p.fill('#updateKey','mock-value');click('update-save')
-  p.get_by_text('Up to date',exact=False).wait_for()
-  assert 'mock-value' not in p.evaluate('JSON.stringify(localStorage)+JSON.stringify(sessionStorage)+document.body.innerText')
+  assert not p.locator('#releaseStatus input').count()
+  assert 'token' not in p.locator('#releaseStatus').inner_text().lower()
+  click('update-check')
+  p.get_by_text('Up to date · v0.5.1').wait_for()
+  assert p.evaluate('checks')==2
   p.evaluate("mode='error'");click('update-check');p.get_by_text('No network').wait_for()
   click('close')
   p.evaluate("mode='permission';window.dispatchEvent(new Event('online'))")
@@ -46,9 +49,8 @@ with sync_playwright() as s:
   p.evaluate("mode='ready'");click('update-check')
   p.get_by_text('Installation requested',exact=False).wait_for()
   assert p.evaluate('installs')==1
-  p.locator('#releaseStatus summary').click()
-  click('update-clear');p.get_by_text('Connect GitHub for automatic updates').wait_for()
+  assert not p.evaluate('sentValue')
   assert not errors,errors
   p.close()
-  print('PASS automatic checks, reconnect, permission handling, installation and forgetting token',width)
+  print('PASS anonymous startup, manual checks, reconnect, permissions and installation',width)
  b.close()

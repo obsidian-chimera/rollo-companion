@@ -63,12 +63,6 @@ public final class Main extends Activity {
         @JavascriptInterface public String readSession(){return vault.read();}
         @JavascriptInterface public boolean storeSession(String value){return vault.write(value);}
         @JavascriptInterface public void google(int seq,String message){runOnUiThread(()->google.call(seq,message));}
-        @JavascriptInterface public void openTokenSettings(){
-            runOnUiThread(()->{
-                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/settings/personal-access-tokens/new?name=Rollo%20updates&target_name=obsidian-chimera&contents=read")));}
-                catch(ActivityNotFoundException e){Toast.makeText(Main.this,"Open GitHub token settings in your browser",Toast.LENGTH_LONG).show();}
-            });
-        }
         @JavascriptInterface public void openMoodle(){
             runOnUiThread(()->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://moodle.ucl.ac.uk/my/")).addCategory(Intent.CATEGORY_BROWSABLE));}

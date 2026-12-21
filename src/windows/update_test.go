@@ -15,7 +15,6 @@ import (
 	"math/big"
 	"net/http"
 	"os"
-	"strings"
 	"testing"
 	"time"
 )
@@ -69,31 +68,28 @@ func TestSignedUpdate(t *testing.T) {
 			t.Fatal("rollback or unstable version")
 		}
 	}
-	saved := ""
+	limited := false
 	download := 0
 	served := asset
 	releases := false
-	u := updater{dir: t.TempDir(), der: der, vault: func(write bool, s string) (string, error) {
-		if write {
-			saved = s
-		}
-		return saved, nil
-	}}
+	u := updater{dir: t.TempDir(), der: der}
 	u.client = &http.Client{CheckRedirect: releaseRedirect, Transport: mockHTTP(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host == "api.github.com" && r.Header.Get("Authorization") == "" {
-			t.Fatal("no auth")
+		if r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" || r.URL.User != nil {
+			t.Fatal("public updates must be anonymous")
 		}
 		data := raw
 		status := 200
 		headers := http.Header{}
 		switch r.URL.String() {
 		case gitAPI + "releases/latest":
-			if releases {
+			if limited {
+				status = 403
+			} else if releases {
 				data = []byte(`{"assets":[{"id":1,"name":"stable.json"},{"id":2,"name":"Rollo-Windows-x64.exe"}]}`)
 			} else {
 				status = 404
 			}
-		case gitAPI + "contents/stable.json?ref=updates":
+		case publicFeed + "stable.json":
 			if releases {
 				status = 404
 			}
@@ -107,7 +103,7 @@ func TestSignedUpdate(t *testing.T) {
 			}
 			download++
 			data = served
-		case gitAPI + "contents/" + winAsset + "?ref=updates":
+		case publicFeed + winAsset:
 			download++
 			data = served
 		default:
@@ -115,8 +111,8 @@ func TestSignedUpdate(t *testing.T) {
 		}
 		return &http.Response{StatusCode: status, Header: headers, Body: io.NopCloser(bytes.NewReader(data))}, nil
 	})}
-	run := func(op, value, want string) {
-		r, e := u.run(context.Background(), op, value)
+	run := func(want string) {
+		r, e := u.run(context.Background())
 		if want == "error" {
 			if e == nil {
 				t.Fatal("invalid update accepted")
@@ -127,24 +123,25 @@ func TestSignedUpdate(t *testing.T) {
 			t.Fatalf("%v: %v", r, e)
 		}
 	}
-	run("update-check", "", "setup")
-	token := "github_pat_" + strings.Repeat("x", 30)
 	cur := info
 	cur.Version = now.Version
 	cur.AndroidCode = now.AndroidCode
 	raw = sign(cur)
-	run("update-check", token, "current")
-	if saved != token || download != 0 {
-		t.Fatal("unneeded download or missing token")
+	run("current")
+	limited = true
+	run("current")
+	limited = false
+	if download != 0 {
+		t.Fatal("unneeded download")
 	}
 	raw = sign(info)
 	served = []byte("MZtampered")
-	run("update-check", "", "error")
+	run("error")
 	if _, f := staged(u.dir, der); f != "" {
 		t.Fatal("tampered installer staged")
 	}
 	served = asset
-	run("update-check", "", "ready")
+	run("ready")
 	_, f := staged(u.dir, der)
 	if f == "" {
 		t.Fatal("no valid next launch")
@@ -156,9 +153,8 @@ func TestSignedUpdate(t *testing.T) {
 		t.Fatal("corrupt cache accepted")
 	}
 	releases = true
-	run("update-check", "", "ready")
-	run("update-clear", "", "setup")
-	if saved != "" {
-		t.Fatal("credential not removed")
+	run("ready")
+	if download != 3 {
+		t.Fatalf("unexpected number of downloads %d", download)
 	}
 }

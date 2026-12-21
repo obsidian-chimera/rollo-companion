@@ -30,6 +30,7 @@ var releaseCert []byte
 var localVersion []byte
 
 const gitAPI = "https://api.github.com/repos/obsidian-chimera/rollo-companion/"
+const publicFeed = "https://raw.githubusercontent.com/obsidian-chimera/rollo-companion/updates/"
 const winAsset = "Rollo-Windows-x64.exe"
 const maxPackage = 64 << 20
 
@@ -141,7 +142,6 @@ func atomicSave(path string, data []byte) error {
 type updater struct {
 	mu     sync.Mutex
 	dir    string
-	vault  func(bool, string) (string, error)
 	client *http.Client
 	der    []byte
 }
@@ -153,16 +153,17 @@ func releaseRedirect(req *http.Request, via []*http.Request) error {
 	req.Header.Del("Authorization")
 	return nil
 }
-func (u *updater) get(ctx context.Context, token, path string, cap int) ([]byte, error) {
-	req, _ := http.NewRequestWithContext(ctx, "GET", gitAPI+path, nil)
-	req.Header.Set("Authorization", "Bearer "+token)
+func (u *updater) get(ctx context.Context, path string, cap int) ([]byte, error) {
+	address := gitAPI + path
+	if path == "stable.json" || path == winAsset {
+		address = publicFeed + path
+	}
+	req, _ := http.NewRequestWithContext(ctx, "GET", address, nil)
 	req.Header.Set("User-Agent", "Rollo-Companion")
 	req.Header.Set("Cache-Control", "no-cache")
-	accept := "application/vnd.github.raw+json"
+	accept := "application/octet-stream"
 	if path == "releases/latest" {
 		accept = "application/vnd.github+json"
-	} else if strings.HasPrefix(path, "releases/assets/") {
-		accept = "application/octet-stream"
 	}
 	req.Header.Set("Accept", accept)
 	response, err := u.client.Do(req)
@@ -173,8 +174,8 @@ func (u *updater) get(ctx context.Context, token, path string, cap int) ([]byte,
 	if response.StatusCode == 404 {
 		return nil, nil
 	}
-	if response.StatusCode == 403 || response.StatusCode == 401 {
-		return nil, errors.New("Check the read-only GitHub token, its expiry and API rate limit.")
+	if response.StatusCode == 403 || response.StatusCode == 429 {
+		return nil, errors.New("GitHub is limiting update checks. Rollo will retry.")
 	}
 	if response.StatusCode != 200 {
 		return nil, fmt.Errorf("GitHub returned HTTP %d. Try again later.", response.StatusCode)
@@ -192,12 +193,9 @@ type candidate struct {
 	asset    string
 }
 
-func (u *updater) latest(ctx context.Context, token string) (candidate, error) {
+func (u *updater) latest(ctx context.Context) (candidate, error) {
 	var best candidate
-	latest, err := u.get(ctx, token, "releases/latest", 1<<20)
-	if err != nil {
-		return best, err
-	}
+	latest, fetchErr := u.get(ctx, "releases/latest", 1<<20)
 	var sources [][2]string
 	if latest != nil {
 		var release struct {
@@ -227,11 +225,12 @@ func (u *updater) latest(ctx context.Context, token string) (candidate, error) {
 			sources = append(sources, pair)
 		}
 	}
-	sources = append(sources, [2]string{"contents/stable.json?ref=updates", "contents/" + winAsset + "?ref=updates"})
+	sources = append(sources, [2]string{"stable.json", winAsset})
 	for _, src := range sources {
-		raw, err := u.get(ctx, token, src[0], 32768)
+		raw, err := u.get(ctx, src[0], 32768)
 		if err != nil {
-			return best, err
+			fetchErr = err
+			continue
 		}
 		if raw == nil {
 			continue
@@ -245,44 +244,21 @@ func (u *updater) latest(ctx context.Context, token string) (candidate, error) {
 		}
 	}
 	if best.envelope == nil {
-		return best, errors.New("No signed release found. Allow Contents read access to obsidian-chimera/rollo-companion.")
+		if fetchErr != nil {
+			return best, fetchErr
+		}
+		return best, errors.New("No signed Rollo build is available on GitHub. Keeping this version.")
 	}
 	return best, nil
 }
-func (u *updater) run(ctx context.Context, op, value string) (any, error) {
+func (u *updater) run(ctx context.Context) (any, error) {
 	if !u.mu.TryLock() {
 		return nil, errors.New("An update check is already running.")
 	}
 	defer u.mu.Unlock()
-	if op == "update-clear" {
-		_, err := u.vault(true, "")
-		return map[string]string{"state": "setup"}, err
-	}
-	if op != "update-check" {
-		return nil, errors.New("Unsupported update action.")
-	}
-	token := strings.TrimSpace(value)
-	if token == "" {
-		var err error
-		token, err = u.vault(false, "")
-		if err != nil {
-			return nil, err
-		}
-	}
-	if token == "" {
-		return map[string]string{"state": "setup"}, nil
-	}
-	if !regexp.MustCompile("^github_pat_[A-Za-z0-9_]{20,350}$").MatchString(token) {
-		return nil, errors.New("Use a fine-grained GitHub token restricted to this repository.")
-	}
-	best, err := u.latest(ctx, token)
+	best, err := u.latest(ctx)
 	if err != nil {
 		return nil, err
-	}
-	if value != "" {
-		if _, err = u.vault(true, token); err != nil {
-			return nil, err
-		}
 	}
 	v := best.version
 	current := installedVersion()
@@ -298,7 +274,7 @@ func (u *updater) run(ctx context.Context, op, value string) (any, error) {
 	if best.asset == "" {
 		return nil, badRelease
 	}
-	data, err := u.get(ctx, token, best.asset, maxPackage)
+	data, err := u.get(ctx, best.asset, maxPackage)
 	if err != nil {
 		return nil, err
 	}

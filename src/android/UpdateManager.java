@@ -24,7 +24,7 @@ final class UpdateManager {
     private static final java.util.concurrent.ExecutorService queue=Executors.newSingleThreadExecutor();
     private final Activity host;
     private final WebView web;
-    private final SessionVault vault;
+    private static final String FEED="https://raw.githubusercontent.com/obsidian-chimera/rollo-companion/updates/";
     private final File cache;
     private final PackageManager pm;
     private final android.content.pm.Signature signer;
@@ -34,7 +34,8 @@ final class UpdateManager {
     }
     UpdateManager(Activity host,WebView web){
         this.host=host;this.web=web;
-        vault=new SessionVault(host,"rollo.github.v1");
+        // v0.5.0 used a separate GitHub credential. Never load or send it.
+        host.getSharedPreferences("rollo.github.v1",Context.MODE_PRIVATE).edit().clear().apply();
         pm=host.getPackageManager();
         cache=new File(host.getCacheDir(),"updates");
         try{signer=pm.getPackageInfo(host.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners()[0];}
@@ -54,20 +55,18 @@ final class UpdateManager {
             host.runOnUiThread(()->{if(!host.isDestroyed())web.evaluateJavascript("window.rolloGoogleReply("+seq+","+JSONObject.quote(result)+")",null);});
         });
     }
-    private byte[] get(String path,String token,int limit)throws Exception{
-        URL url=new URL(ROOT+path);
+    private byte[] get(String path,int limit)throws Exception{
+        URL url=new URL((path.equals("stable.json")||path.equals(APK)?FEED:ROOT)+path);
         for(int hop=0;hop<4;hop++){
             HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
             try{
                 c.setUseCaches(false);c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(12000);c.setReadTimeout(25000);
                 c.setRequestProperty("User-Agent","Rollo-Companion");
-                if(hop==0)c.setRequestProperty("Authorization","Bearer "+token);
-                c.setRequestProperty("Accept",path.equals("releases/latest")?"application/vnd.github+json":
-                    path.startsWith("releases/assets/")?"application/octet-stream":"application/vnd.github.raw+json");
+                c.setRequestProperty("Accept",path.equals("releases/latest")?"application/vnd.github+json":"application/octet-stream");
                 int status=c.getResponseCode();
                 if(status==404)return null;
-                if(status==401||status==403)throw new Failure("Check the GitHub token, its expiry and the API rate limit.");
+                if(status==403||status==429)throw new Failure("GitHub is limiting update checks. Rollo will retry.");
                 if(status==302||status==307||status==301){
                     url=new URL(c.getHeaderField("Location"));
                     check(url.getProtocol().equals("https")&&(url.getAuthority().equals("release-assets.githubusercontent.com")||url.getAuthority().equals("objects.githubusercontent.com")));
@@ -125,9 +124,12 @@ final class UpdateManager {
         for(byte b:MessageDigest.getInstance("SHA-256").digest(data))hex.append(String.format(Locale.ROOT,"%02x",b&255));
         return hex.toString();
     }
-    private Release latest(String token)throws Exception{
+    private Release latest()throws Exception{
         ArrayList<String[]> sources=new ArrayList<>();
-        byte[] data=get("releases/latest",token,1024*1024);
+        byte[] data=null;
+        IOException fetchError=null;
+        try {data=get("releases/latest",1024*1024);}
+        catch(IOException e){fetchError=e;}
         if(data!=null){
             JSONObject meta=new JSONObject(new String(data,"UTF-8"));
             JSONArray assets=meta.getJSONArray("assets");
@@ -140,14 +142,18 @@ final class UpdateManager {
             }
             if(index!=null&&!meta.optBoolean("prerelease")&&!meta.optBoolean("draft"))sources.add(new String[]{index,asset});
         }
-        sources.add(new String[]{"contents/stable.json?ref=updates","contents/"+APK+"?ref=updates"});
+        sources.add(new String[]{"stable.json",APK});
         Release best=null;
         for(String[] source:sources){
-            byte[] raw=get(source[0],token,32768);if(raw==null)continue;
+            byte[] raw;
+            try {raw=get(source[0],32768);}
+            catch(IOException e){fetchError=e;continue;}
+            if(raw==null)continue;
             Release r=new Release(raw,source[1]);
             if(best==null||(r.code>best.code&&compare(r.version,best.version)>0))best=r;
         }
-        if(best==null)throw new Failure("No signed release found. Allow Contents read access to obsidian-chimera/rollo-companion.");
+        if(best==null&&fetchError!=null)throw fetchError;
+        if(best==null)throw new Failure("No signed Rollo build is available on GitHub. Keeping this version.");
         return best;
     }
     private void save(File f,byte[] contents)throws IOException{
@@ -162,9 +168,6 @@ final class UpdateManager {
     }
     private JSONObject run(String op,String supplied)throws Exception{
         File index=new File(cache,"stable.json");
-        if("update-clear".equals(op)){
-            check(vault.write(""));index.delete();return state("setup","");
-        }
         if("update-install".equals(op)){
             Release r=new Release(Files.readAllBytes(index.toPath()),null);
             check(r.newer());r.validate();
@@ -175,18 +178,14 @@ final class UpdateManager {
             install(r);return state("installing",r.version);
         }
         check("update-check".equals(op));
-        String token=supplied.isEmpty()?vault.read():supplied;
-        if(token==null||token.isEmpty())return state("setup","");
-        if(!token.matches("github_pat_[A-Za-z0-9_]{20,350}"))throw new Failure("Use a fine-grained GitHub token restricted to this repository.");
-        Release r=latest(token);
-        if(!supplied.isEmpty())check(vault.write(token));
+        Release r=latest();
         if(!r.newer()){
             check(r.code==BuildConfig.VERSION_CODE&&r.version.equals(BuildConfig.VERSION_NAME));
             return state("current",r.version);
         }
         check(r.path!=null);
         if(!r.file().isFile()||r.file().length()>LIMIT||!r.hash.equals(digest(Files.readAllBytes(r.file().toPath())))){
-            byte[] apk=get(r.path,token,LIMIT);
+            byte[] apk=get(r.path,LIMIT);
             check(apk!=null&&r.hash.equals(digest(apk)));save(r.file(),apk);
         }
         r.validate();save(index,r.manifest);

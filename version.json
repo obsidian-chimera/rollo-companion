@@ -1,6 +1,6 @@
 {
-  "version": "0.5.0",
-  "androidCode": 5,
+  "version": "0.5.1",
+  "androidCode": 6,
   "channel": "stable",
-  "notes": "Signed GitHub updates on launch and while Rollo is open. Windows activates the new build at next launch. Android uses the system package installer."
+  "notes": "Rollo now checks public GitHub releases without a token. Signed updates remain verified before installation."
 }

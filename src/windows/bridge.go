@@ -111,11 +111,11 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 func (b *bridge) call(ctx context.Context, c request) (any, error) {
 	switch c.Op {
-	case "update-check", "update-clear":
+	case "update-check":
 		if b.updates == nil {
 			return nil, errors.New("Updates unavailable here.")
 		}
-		return b.updates.run(ctx, c.Op, c.URL)
+		return b.updates.run(ctx)
 	case "vault-read", "vault-write":
 		if b.vault == nil || len(c.URL) > 4096 {
 			return nil, errors.New("Native session store unavailable.")

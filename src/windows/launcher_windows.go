@@ -52,6 +52,9 @@ func main() {
 	if os.MkdirAll(dir, 0700) != nil {
 		fatal("Cannot create local storage.")
 	}
+	// Discard only the retired v0.5.0 updater credential, without reading it.
+	_ = os.Remove(filepath.Join(dir, "github.tokens"))
+	_ = os.Remove(filepath.Join(dir, "github.tokens.new"))
 	updates := newUpdater(dir)
 	// The portable launcher activates only a signed, newer, hash-matching build.
 	if _, path := staged(updates.dir, releaseCert); path != "" {
@@ -175,5 +178,5 @@ func desktopSecret(dir, client string) (string, error) {
 	return secret, nil
 }
 func newUpdater(dir string) *updater {
-	return &updater{dir: filepath.Join(dir, "updates"), vault: sessionVault(filepath.Join(dir, "github.tokens")), der: releaseCert, client: &http.Client{Timeout: 75 * time.Second, CheckRedirect: releaseRedirect}}
+	return &updater{dir: filepath.Join(dir, "updates"), der: releaseCert, client: &http.Client{Timeout: 75 * time.Second, CheckRedirect: releaseRedirect}}
 }
