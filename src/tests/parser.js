@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('fs');
-eval(fs.readFileSync(__dirname+'/../web/data.js','utf8')+String.raw`
+eval(fs.readFileSync(__dirname+'/../web/timeline.js','utf8')+'\n'+fs.readFileSync(__dirname+'/../web/data.js','utf8')+String.raw`
 const text=parseText("ELEC0009 Lab report – 19 January 2027, 16:00\nProject review – 22/01/2027 12:30");
 assert.equal(text.rows.length,2);
 assert.deepEqual(parseText("First\nDue 1 January 2027, 14:00\nSecond\nDue 2 January 2027, 16:00").rows.map(x=>x.date),["2027-01-01","2027-01-02"]);

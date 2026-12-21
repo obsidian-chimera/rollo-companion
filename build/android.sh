@@ -4,7 +4,7 @@ a="$PWD/tools/android-36/android.jar"
 mkdir -p build/{assets,classes}
 cp src/windows/Rollo.html build/assets/
 "$b/aapt2" compile --dir src/android/res -o build/res.zip
-"$b/aapt2" link -o build/app.apk -I "$a" -A build/assets --manifest src/android/AndroidManifest.xml build/res.zip
+"$b/aapt2" link -o build/app.apk -I "$a" -A build/assets --manifest build/AndroidManifest.xml build/res.zip
 java -jar tools/ecj.jar -source 1.8 -target 1.8 -nowarn -encoding UTF-8 -classpath "$a" -d build/classes src/android/Main.java
 "$b/d8" --min-api 29 --lib "$a" --output build build/classes/com/xerorollover/rollo/*.class
 (cd build && zip -q app.apk classes.dex)

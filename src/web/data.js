@@ -19,6 +19,8 @@ const key=x=>[x.title.trim().toLowerCase(),x.course.trim().toLowerCase(),x.date,
 function record(v){
  const x={title:clean(v.title),course:clean(v.course,48),date:clean(v.date,10),time:clean(v.time,5),done:v.done===true,source:clean(v.source,20)||'Manual',id:clean(v.id,80),uid:clean(v.uid,200)};
  if(!x.title||!valid(x.date)||x.time&&(!clock(x.time)||instants(x.date,x.time).length!==1))throw Error('Check the title and London date and time. Avoid the hour when clocks change.');
+ if(v.courseName)x.courseName=clean(v.courseName,140);
+ if(v.kind)x.kind=clean(v.kind,50);
  if(!/^[a-zA-Z0-9-]{3,80}$/.test(x.id))x.id='';
  return x;
 }
@@ -51,6 +53,8 @@ function parseICS(raw){
 }
 function parseText(raw){
  if(/(?:password|passcode|one.time code|sessionid|sesskey|moodlesession|auth_token|access_token|BEGIN PRIVATE KEY|https?:\/\/\S+\?[^\s]*?(?:token|key|auth)=)/i.test(raw))throw Error('Use only deadline titles, dates and times. Remove credentials and private links.');
+ const timeline=moodleTimeline(raw);
+ if(timeline)return timeline;
  const rows=[];let skipped=0;
  const names='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
  const dateRE=/\b(?:(20\d\d)-(\d{1,2})-(\d{1,2})|(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)|(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[, ]+\s*(20\d\d))\b/i;

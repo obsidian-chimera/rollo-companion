@@ -1,6 +1,7 @@
-/tools/
+/tools
 /build/*
 !/build/*.sh
+!/build/*.py
 /release/
 /dist/
 src/windows/Rollo.html

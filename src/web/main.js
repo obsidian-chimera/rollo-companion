@@ -71,18 +71,30 @@ function getFields(node,x){
  return record(obj)
 }
 function openImport(txt=''){
- show('Import from Moodle','<p>Sign in and complete MFA in your own browser. Copy just the deadline titles, dates and times from Timeline or an assessment page.</p>'+btn('moodle','Open UCL Moodle','link')+'<label for="paste">Deadline text · include the year</label><textarea id="paste" maxlength="60000" placeholder="ELEC0009 Lab report – 19 January 2027, 16:00&#10;Project review – 22/01/2027 12:30"></textarea><div class="hint">Processed on this device. Never paste passwords, login codes or private URLs.</div><div class="row">'+btn('review','Review dates','orange')+btn('choose',icon('folder')+'Open .ics file','dark')+'</div>');
+ show('Import from Moodle','<p>Sign in and complete MFA in your own browser. Copy the Timeline date headings, times, titles and module lines together. Repeated entries are skipped.</p>'+btn('moodle','Open UCL Moodle','link')+'<label for="paste">Deadline text · include the year</label><textarea id="paste" maxlength="60000" placeholder="ELEC0009 Lab report – 19 January 2027, 16:00&#10;Project review – 22/01/2027 12:30"></textarea><div class="hint">Processed on this device. Never paste passwords, login codes or private URLs.</div><div class="row">'+btn('review','Review dates','orange')+btn('choose',icon('folder')+'Open .ics file','dark')+'</div>');
  $('#paste').value=txt;
 }
 function preview(result,backup=false){
- if(!result.rows.length)throw Error('No dates recognised. Try one title and full date per line, e.g. Report 19/01/2027 16:00, or add it manually.');
+ if(!result.rows.length)throw Error('No deadlines recognised. Include the heading with the full date, time and activity details, or add it manually.');
  if(result.rows.length>2000)throw Error('Split the file into smaller groups.');
- isBackup=backup;drafts=result.rows;
- let html='<p>'+result.info+'</p>'+(result.skipped?'<p class="warn">'+result.skipped+' skipped. Check the original.</p>':'');
- html+='<div class="between">'+btn('all','Select all','link')+btn('none','Select none','link')+'</div>';
+ isBackup=backup;
+ const plan=raw?planPaste(result.rows,items):{rows:result.rows,duplicates:0};
+ drafts=plan.rows;
+ let html=plan.duplicates?'<p class="duplicates">'+plan.duplicates+' already imported or repeated · skipped</p>':'';
+ if(result.skipped)html+='<p class="warn">'+result.skipped+' skipped. Check the original.</p>';
+ if(result.warnings?.length)html+='<p>'+result.warnings.slice(0,5).map(esc).join('<br>')+'</p>';
+ if(!drafts.length){
+  show('No new deadlines',html+btn('close','Done','orange'));return;
+ }
+ html+='<p>'+esc(result.info)+'</p><div class="between">'+btn('all','Select all','link')+btn('none','Select none','link')+'</div>';
  drafts.forEach((x,i)=>{
-  const match=locate(items,x);
-  html+='<div class="candidate"><label><input class="pick" type="checkbox" '+(match?'':'checked')+'>'+(match?'Update matching item':'Include item '+(i+1))+(x.done?' · Completed':'')+'</label>'+(match?'<small>Currently '+esc(match.title)+' · '+match.date+' '+match.time+(match.done?' · Completed':' · Open')+'</small>':'')+editor(x)+'</div>';
+  const match=raw?items.find(y=>y.id===x.previous):locate(items,x);
+  const label=match?(raw?'Review change':'Update matching item'):'Include item '+(i+1);
+  html+='<div class="candidate"><label><input class="pick" type="checkbox" '+(match||x.review?'':'checked')+'>'+label+(x.done?' · Completed':'')+'</label>';
+  if(x.kind||x.courseName)html+='<small>'+esc([x.kind,x.courseName].filter(Boolean).join(' · '))+'</small>';
+  if(match)html+='<p class="hint">Saved · '+esc(match.title)+' · '+match.date+' '+match.time+(match.done?' · Completed':' · Open')+'</p>';
+  if(x.review)html+='<p class="warn">'+esc(x.review)+'</p>';
+  html+=editor(x)+'</div>';
  });
  show('Review '+drafts.length+(drafts.length===1?' date':' dates'),html+'<div class="row bar">'+btn('commit','Save selected','orange')+btn('back',raw?'Edit text':'Cancel','dark')+'</div>');
 }
@@ -99,6 +111,7 @@ function action(k,id){
  const old=items.find(x=>x.id===id);
  switch(k){
  case 'close':modal.close();break;
+ case 'updates':updatePanel();break;
  case 'help':show('Help & privacy','<p>Rollo stores deadlines in this app or browser profile. Clearing its data or uninstalling can remove them. Export a backup first.</p><p>Dates use London time. Items with no time stay open until the day ends. Always check your actual submission page for time changes and extensions.</p><p>Imports are snapshots. No background sync, alarms, AI calls or university sign-in. Use Transfer to move records between devices or add dates to a calendar.</p><p>Rollo never submits work. Marking an item complete only updates this list.</p>');break;
  case 'import':openImport();break;
  case 'moodle':if(native)native.openMoodle();else window.open('https://moodle.ucl.ac.uk/my/','_blank','noopener,noreferrer');break;
@@ -110,7 +123,8 @@ function action(k,id){
   document.querySelectorAll('.candidate').forEach((node,i)=>{
    if(!node.querySelector('.pick').checked)return;
    let x;try{x=getFields(node,drafts[i])}catch(e){throw Error('Item '+(i+1)+' – '+e.message)}
-   const existing=locate(next,x);
+   const existing=raw?(next.find(y=>y.id===drafts[i].previous)||moodleMatch(next,x)):locate(next,x);
+   if(raw&&existing&&stamp(existing)===stamp(x)&&!legacyId(existing))return;
    if(existing){
     if(!items.includes(existing))throw Error('Two selections match. Untick the duplicate.');
     if(!isBackup){x.done=existing.done;x.source=existing.source;}
@@ -132,7 +146,7 @@ function action(k,id){
  case 'toggle':if(old){save(items.map(x=>x===old?{...x,done:!x.done}:x));notify(old.done?'Reopened':'Marked complete on this device')}break;
  case 'edit':case 'add':
   editing=old||{date:filter||uk().date,time:'',course:'',title:'',done:false,source:'Manual'};
-  show(old?'Edit deadline':'Add deadline',editor(editing)+'<small>Use London time. Leave time blank if unknown.</small><div class="row">'+btn('save','Save deadline','orange')+(old?btn('delete','Delete','warn'):'')+'</div>');break;
+  show(old?'Edit deadline':'Add deadline',(old?.kind?'<p>'+esc([old.kind,old.courseName].filter(Boolean).join(' · '))+'</p>':'')+editor(editing)+'<small>Use London time. Leave time blank if unknown.</small><div class="row">'+btn('save','Save deadline','orange')+(old?btn('delete','Delete','warn'):'')+'</div>');break;
  case 'save':{
   const x=getFields(modal,editing);
   if(items.some(y=>key(x)===key(y)&&x.id!==y.id))throw Error('That deadline already exists.');
@@ -159,9 +173,9 @@ window.loadImport=txt=>{
  try{
   if(txt===null)throw Error('Unable to read this file. Choose a local backup or calendar under 3 MB.');
   const data=txt.trim();raw='';
-  if(data.startsWith('{'))preview(transfer(data),true);
+  if(data.startsWith('{')){if(JSON.parse(data).format==='rollo-release-1')updatePanel(parseRelease(data));else preview(transfer(data),true);}
   else if(/^BEGIN:VCALENDAR/i.test(data))preview(parseICS(data));
-  else throw Error('Choose an .ics or Rollo JSON file.');
+  else throw Error('Choose an .ics, Rollo backup or release JSON file.');
  }catch(e){message(e instanceof SyntaxError?'Invalid JSON file.':e.message)}
 };
 modal.addEventListener('close',()=>{drafts=[];raw='';editing=null;modal.innerHTML=''});

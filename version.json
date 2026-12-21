@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "androidCode": 2,
+  "channel": "stable",
+  "notes": "Moodle Timeline import, duplicate skipping, date change review and a manual update checker."
+}
